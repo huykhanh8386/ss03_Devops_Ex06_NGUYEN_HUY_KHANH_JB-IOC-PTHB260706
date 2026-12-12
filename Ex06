@@ -1,0 +1,40 @@
+1. Cascading Failure là gì?
+Cascading Failure (lỗi dây chuyền) là hiện tượng một Service gặp sự cố, kéo theo các Service phụ thuộc bị ảnh hưởng, gây gián đoạn một phần hoặc toàn bộ hệ thống.
+
+Ví dụ: Product Service bị sập khiến Order Service không thể lấy giá và kiểm tra tồn kho. Nếu không xử lý lỗi, các yêu cầu bị tồn đọng có thể khiến Order Service quá tải.
+2. Các giải pháp ngăn chặn Cascading Failure
+Giải pháp	Cách hoạt động	Ưu điểm	Hạn chế
+Retry	Thử gọi lại API khi gặp lỗi tạm thời.	Khắc phục lỗi mạng ngắn hạn.	Có thể gây quá tải nếu thử lại quá nhiều.
+Circuit Breaker	Tạm ngắt kết nối đến Service khi số lần hoặc tỷ lệ lỗi vượt ngưỡng.	Ngăn lỗi lan truyền, giảm tải hệ thống.	Cần thiết lập ngưỡng lỗi và thời gian phục hồi.
+Timeout Handling	Giới hạn thời gian chờ phản hồi từ Service khác.	Tránh treo yêu cầu và lãng phí tài nguyên.	Có thể từ chối yêu cầu hợp lệ nếu thời gian chờ quá ngắn.
+Fallback Data	Trả về dữ liệu thay thế hoặc thông báo lỗi có kiểm soát.	Duy trì hoạt động của các chức năng còn lại.	Dữ liệu thay thế có thể không chính xác hoặc đã lỗi thời.
+
+3. Giải pháp áp dụng trong hệ thống
+Sử dụng RestTemplate kết hợp với Exception Handling, Timeout Handling và Fallback.
+
+Khi Product Service gặp sự cố, Order Service sẽ bắt ngoại lệ, ghi Log và trả về ApiResponseError thay vì để lỗi lan truyền.
+
+Ví dụ:
+{
+    "timestamp": "2026-12-13T10:05:00",
+    "status": 503,
+    "error": "Service Unavailable",
+    "message": "Dịch vụ sản phẩm hiện không khả dụng, vui lòng thử lại sau"
+}
+
+
+4. Kết quả kiểm thử mong đợi
+Trường hợp	Kết quả
+Product Service hoạt động bình thường	201 Created
+Sản phẩm không tồn tại	404 Not Found
+Product Service bị lỗi 500	503 Service Unavailable
+Product Service bị tắt	503 Service Unavailable
+Product Service bị timeout	503 Service Unavailable
+Truy vấn đơn hàng cũ	200 OK
+
+5. Kết luận
+Khi Product Service bị sập, Order Service vẫn hoạt động nhờ cơ chế Timeout, Exception Handling và Fallback. Hệ thống trả về thông báo lỗi JSON có kiểm soát, ghi nhận sự cố trong Log và hạn chế lỗi dây chuyền.
+
+Không nên sử dụng giá hoặc tồn kho giả để tiếp tục lưu đơn hàng vì có thể gây sai lệch dữ liệu.
+
+Kết quả trên là kết quả kiểm thử mong đợi, cần xác nhận bằng Postman thực tế.
